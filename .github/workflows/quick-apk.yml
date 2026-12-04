@@ -1,0 +1,26 @@
+name: Quick Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+      - run: flutter pub get
+      - run: dart run slang
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: make android-libs || true
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: X-Premium-VPN-APK
+          path: build/app/outputs/flutter-apk/*.apk

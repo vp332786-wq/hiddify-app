@@ -8,8 +8,21 @@ class AppTheme {
   final AppThemeMode mode;
   final String fontFamily;
 
+  // 🎨 Премиальная палитра
+  static const Color _seedAccent = Color(0xFF4D8CFF); // яркий неоновый акцент
+  static const Color _background = Color(0xFF0B0E14); // глубокий фон
+  static const Color _surfaceLowest = Color(0xFF070A10);
+  static const Color _surfaceLow = Color(0xFF0F141C);
+  static const Color _surfaceCard = Color(0xFF151A24); // карточки
+  static const Color _surfaceHigh = Color(0xFF1B2130);
+  static const Color _surfaceHighest = Color(0xFF222A3A);
+  static const Color _border = Color(0xFF2A3242); // лёгкая обводка
+  static const Color _borderSubtle = Color(0xFF1E2533);
+  static const Color _onSurface = Color(0xFFE8EBF2);
+  static const Color _onSurfaceVariant = Color(0xFF9AA3B5);
+
   ThemeData lightTheme(ColorScheme? lightColorScheme) {
-    final ColorScheme scheme = lightColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0));
+    final ColorScheme scheme = lightColorScheme ?? ColorScheme.fromSeed(seedColor: _seedAccent);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -19,8 +32,23 @@ class AppTheme {
   }
 
   ThemeData darkTheme(ColorScheme? darkColorScheme) {
-    final ColorScheme scheme =
-        darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0), brightness: Brightness.dark);
+    final ColorScheme scheme = darkColorScheme ??
+        ColorScheme.fromSeed(
+          seedColor: _seedAccent,
+          brightness: Brightness.dark,
+        ).copyWith(
+          surface: _background,
+          surfaceContainerLowest: _surfaceLowest,
+          surfaceContainerLow: _surfaceLow,
+          surfaceContainer: _surfaceCard,
+          surfaceContainerHigh: _surfaceHigh,
+          surfaceContainerHighest: _surfaceHighest,
+          onSurface: _onSurface,
+          onSurfaceVariant: _onSurfaceVariant,
+          outline: _border,
+          outlineVariant: _borderSubtle,
+          surfaceTint: Colors.transparent,
+        );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -38,9 +66,7 @@ class AppTheme {
       AppThemeMode.black => true,
     };
     final def = CupertinoThemeData(brightness: isDark ? Brightness.dark : Brightness.light);
-    // final def = CupertinoThemeData(brightness: Brightness.dark);
 
-    // return def;
     final defaultMaterialTheme = isDark ? darkTheme(darkColorScheme) : lightTheme(lightColorScheme);
     return MaterialBasedCupertinoThemeData(
       materialTheme: defaultMaterialTheme.copyWith(

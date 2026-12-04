@@ -395,6 +395,13 @@ class _ConnectionButton extends HookWidget {
       });
     }, [moving, interval]);
 
+    // Pulses the status dot only while the tunnel is doing something worth a heartbeat.
+    final dotPulsing = const {
+      EclipseLook.connected,
+      EclipseLook.starting,
+      EclipseLook.waiting,
+    }.contains(eclipseLook);
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -531,24 +538,117 @@ class _ConnectionButton extends HookWidget {
             ),
           ),
         ),
-        Gap(24 * scale),
-        Column(
-          children: [
-            AnimatedText(label, style: theme.textTheme.titleMedium),
-            AnimatedSwitcher(
-              layoutBuilder: uniqueKeysLayout(),
-              duration: const Duration(milliseconds: 250),
-              child: hint == null
-                  ? const SizedBox.shrink()
-                  : Text(
-                      hint!,
-                      key: ValueKey(hint),
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        Gap(28 * scale),
+        // ─── Премиальный статус-pill под кнопкой ───────────────────────────────
+        // Мягкое неоновое «ореольное» свечение вокруг pill, окрашенное в цвет
+        // текущего состояния кнопки — визуально связывает статус и саму кнопку.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28 * scale),
+            boxShadow: [
+              BoxShadow(
+                color: buttonColor.withValues(alpha: 0.10),
+                blurRadius: 28,
+                spreadRadius: -2,
+              ),
+            ],
+          ),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 18 * scale, vertical: 10 * scale),
+            decoration: BoxDecoration(
+              color: buttonColor.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(28 * scale),
+              border: Border.all(color: buttonColor.withValues(alpha: 0.22), width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _StatusDot(
+                  color: buttonColor,
+                  pulsing: dotPulsing,
+                  size: 9 * scale,
+                ),
+                Gap(10 * scale),
+                AnimatedText(
+                  label,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSwitcher(
+          layoutBuilder: uniqueKeysLayout(),
+          duration: const Duration(milliseconds: 250),
+          child: hint == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: EdgeInsets.only(top: 14 * scale),
+                  child: Text(
+                    hint!,
+                    key: ValueKey(hint),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                      letterSpacing: 0.3,
                     ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Маленькая неоновая точка-индикатор статуса.
+/// Пульсирует (мягко, через AmbientLoop — уважает reduce-motion и общий ambient clock),
+/// а в статичных состояниях (idle, failed) просто светится цветом текущего состояния.
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.color, required this.pulsing, required this.size});
+
+  final Color color;
+  final bool pulsing;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+
+    Widget dot(double opacity, double grow) => Transform.scale(
+      scale: grow,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color.withValues(alpha: opacity),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.55 * opacity),
+              blurRadius: 10,
+              spreadRadius: 1,
             ),
           ],
         ),
-      ],
+      ),
+    );
+
+    if (!pulsing || reduced) return dot(0.9, 1.0);
+
+    return AmbientLoop(
+      period: 1800.ms,
+      still: (_) => dot(0.9, 1.0),
+      builder: (context, phase) => ValueListenableBuilder<double>(
+        valueListenable: phase,
+        builder: (context, v, _) {
+          final t = Curves.easeInOut.transform(1 - (2 * v - 1).abs());
+          return dot(0.5 + 0.5 * t, 1.0 + 0.18 * t);
+        },
+      ),
     );
   }
 }
